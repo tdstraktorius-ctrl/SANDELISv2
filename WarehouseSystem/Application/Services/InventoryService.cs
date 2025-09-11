@@ -26,24 +26,29 @@ public class InventoryService : IInventoryService
 
         newItem.QRCode = newItem.Id.ToString();
 
-        _inventoryItemRepository.Create(newItem);
+        await _inventoryItemRepository.CreateAsync(newItem);
         return newItem;
     }
 
     public async Task<InventoryItem> GetItemByQRCode(string qrCode)
     {
-        var items = _inventoryItemRepository.List();
+        var items = await _inventoryItemRepository.ListAllAsync();
         return items.FirstOrDefault(i => i.QRCode == qrCode);
     }
 
     public async Task<List<InventoryItem>> GetItemsByProduct(int productId)
     {
-        return _inventoryItemRepository.ListByProductId(productId);
+        return await _inventoryItemRepository.ListByProductIdAsync(productId);
     }
 
     public async Task<int> GetProductQuantity(int productId)
     {
-        var items = _inventoryItemRepository.ListByProductId(productId);
+        var items = await _inventoryItemRepository.ListByProductIdAsync(productId);
         return items.Count(i => i.Status == InventoryItemStatus.InStock);
+    }
+
+    public async Task<List<InventoryItem>> GetAllItemsAsync()
+    {
+        return await _inventoryItemRepository.ListAllAsync();
     }
 }

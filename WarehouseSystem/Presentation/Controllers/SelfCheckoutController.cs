@@ -43,10 +43,30 @@ public class SelfCheckoutController : Controller
 
         return Ok(transaction);
     }
+
+    [HttpPost("checkout")]
+    public async Task<IActionResult> Checkout(CheckoutRequest request)
+    {
+        var customerIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+        if (customerIdClaim == null || !int.TryParse(customerIdClaim.Value, out var customerId))
+        {
+            return Unauthorized("User is not authenticated or customer ID is missing.");
+        }
+
+        var transaction = await _transactionsService.CreateSelfCheckoutTransactionAsync(customerId, request.SiteId, request.ItemIds);
+
+        return Ok(transaction);
+    }
 }
 
 public class ScanRequest
 {
     public string QRCode { get; set; }
+    public int SiteId { get; set; }
+}
+
+public class CheckoutRequest
+{
+    public List<int> ItemIds { get; set; }
     public int SiteId { get; set; }
 }

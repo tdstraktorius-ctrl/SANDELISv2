@@ -30,6 +30,14 @@ public class InventoryController : Controller
 
         return Ok(receivedItems);
     }
+
+    [HttpGet]
+    [Authorize(Policy = Permissions.Products.View)] // Assuming viewing inventory requires view product permission
+    public async Task<IActionResult> GetAllItems()
+    {
+        var items = await _inventoryService.GetAllItemsAsync();
+        return Ok(items);
+    }
 }
 
 public class ReceiveItemsRequest

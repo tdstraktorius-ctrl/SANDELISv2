@@ -4,10 +4,11 @@ namespace Infrastructure.Repositories.Interfaces;
 
 public interface IInventoryItemRepository
 {
-    InventoryItem Get(Guid id);
-    List<InventoryItem> List();
-    List<InventoryItem> ListByProductId(int productId);
-    InventoryItem Create(InventoryItem inventoryItem);
+    Task<InventoryItem> GetAsync(Guid id);
+    Task<List<InventoryItem>> ListAllAsync();
+    Task<List<InventoryItem>> ListByProductIdAsync(int productId);
+    Task<InventoryItem> GetAvailableItemByProductId(int productId);
+    Task<InventoryItem> CreateAsync(InventoryItem inventoryItem);
     Task UpdateAsync(InventoryItem inventoryItem);
     Task DeleteAsync(Guid id);
 }

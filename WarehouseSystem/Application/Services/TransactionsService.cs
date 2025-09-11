@@ -187,5 +187,22 @@ namespace Application.Services
             return await _transactionsRepository.GetByIdAsync(id);
         }
 
+        public async Task<Transaction> CreateSelfCheckoutTransactionAsync(int customerId, int siteId, List<int> productIds)
+        {
+            var inventoryItems = new List<InventoryItem>();
+            foreach (var productId in productIds)
+            {
+                var item = await _inventoryItemRepository.GetAvailableItemByProductId(productId);
+                if (item == null)
+                {
+                    throw new InvalidOperationException($"No available inventory item found for product ID {productId}.");
+                }
+                inventoryItems.Add(item);
+            }
+
+            var transaction = await CreateTransactionAsync(customerId, siteId, string.Empty, inventoryItems.Select(i => i.Id), "take", "none", null);
+
+            return transaction;
+        }
     }
 }
