@@ -1,13 +1,13 @@
 ﻿using Domain.Models;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace Infrastructure.Repositories.Interfaces;
 
-using System.Threading.Tasks;
-
 public interface IProductsRepository
 {
-    public Product Get(long id);
-    public List<Product> List();
-    public Product Create(Product product);
-    Task UpdateStockAsync(long productId, int newQuantity);
+    Task<Product?> GetAsync(long id);
+    Task<List<Product>> ListAsync();
+    Task<Product> CreateAsync(Product product);
+    Task UpdateAsync(Product product);
 }

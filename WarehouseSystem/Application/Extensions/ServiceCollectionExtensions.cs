@@ -9,6 +9,7 @@ public static class ServiceCollectionExtensions
 {
     public static void BootstrapApplication(this IServiceCollection services)
     {
+        services.AddMemoryCache();
         services.AddTransient<ICustomersService, CustomersService>();
         services.AddTransient<IProductsService, ProductsService>();
         services.AddTransient<ISitesService, SitesService>();

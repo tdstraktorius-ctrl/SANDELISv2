@@ -1,18 +1,29 @@
 ﻿using Application.Services.Interfaces;
 using Domain.Models;
 using Infrastructure.Repositories.Interfaces;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Application.Services;
 
-public class ProductsService(IProductsRepository productsRepository) : IProductsService
+public class ProductsService : IProductsService
 {
-    private readonly IProductsRepository _productsRepository = productsRepository;
+    private readonly IProductsRepository _productsRepository;
 
-    public Product Get(long id) => _productsRepository.Get(id);
-
-    public List<Product> List(string? search)
+    public ProductsService(IProductsRepository productsRepository)
     {
-        var products = _productsRepository.List();
+        _productsRepository = productsRepository;
+    }
+
+    public async Task<Product?> GetAsync(long id)
+    {
+        return await _productsRepository.GetAsync(id);
+    }
+
+    public async Task<List<Product>> ListAsync(string? search)
+    {
+        var products = await _productsRepository.ListAsync();
 
         if (string.IsNullOrWhiteSpace(search))
         {
@@ -20,12 +31,15 @@ public class ProductsService(IProductsRepository productsRepository) : IProducts
         }
 
         var filteredProducts = products.Where(p =>
-            p.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-            p.Barcode.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-            p.Id.ToString().Contains(search, StringComparison.OrdinalIgnoreCase)).ToList();
+            p.Name.Contains(search, System.StringComparison.OrdinalIgnoreCase) ||
+            p.Barcode.Contains(search, System.StringComparison.OrdinalIgnoreCase) ||
+            p.Id.ToString().Contains(search, System.StringComparison.OrdinalIgnoreCase)).ToList();
 
         return filteredProducts;
     }
 
-    public Product Create(Product product) => _productsRepository.Create(product);
+    public async Task<Product> CreateAsync(Product product)
+    {
+        return await _productsRepository.CreateAsync(product);
+    }
 }

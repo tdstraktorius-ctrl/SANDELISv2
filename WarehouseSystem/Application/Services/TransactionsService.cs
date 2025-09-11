@@ -29,7 +29,7 @@ public class TransactionsService : ITransactionsService
     public async Task CreateTransactionAsync(CreateTransactionRequest request)
     {
         // Step 1: Validate PIN (CIKLAS 4)
-        var customer = _customersRepository.Get(request.CustomerId);
+        var customer = _customersRepository.Get(request.CustomerId); // Assuming ICustomersRepository is still sync
         if (customer == null)
         {
             throw new AuthenticationException("Invalid customer.");
@@ -43,7 +43,7 @@ public class TransactionsService : ITransactionsService
         // Step 2: Check for stock and product existence (CIKLAS 6)
         foreach (var itemRequest in request.Items)
         {
-            var product = _productsRepository.Get(itemRequest.ProductId);
+            var product = await _productsRepository.GetAsync(itemRequest.ProductId);
             if (product == null)
             {
                 throw new Exception($"Product with ID {itemRequest.ProductId} not found.");
@@ -80,9 +80,12 @@ public class TransactionsService : ITransactionsService
         // Step 4: Update stock for each product
         foreach (var item in transaction.Items)
         {
-            var product = _productsRepository.Get(item.ProductId);
-            var newQuantity = product.Quantity - item.Quantity;
-            await _productsRepository.UpdateStockAsync(item.ProductId, newQuantity);
+            var product = await _productsRepository.GetAsync(item.ProductId);
+            if (product != null)
+            {
+                product.Quantity -= item.Quantity;
+                await _productsRepository.UpdateAsync(product);
+            }
         }
     }
 

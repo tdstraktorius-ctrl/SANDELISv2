@@ -1,10 +1,12 @@
 ﻿using Domain.Models;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace Application.Services.Interfaces;
 
 public interface IProductsService
 {
-    public Product Get(long id);
-    public List<Product> List(string? search);
-    public Product Create(Product product);
+    Task<Product?> GetAsync(long id);
+    Task<List<Product>> ListAsync(string? search);
+    Task<Product> CreateAsync(Product product);
 }
