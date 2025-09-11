@@ -10,7 +10,22 @@ public class ProductsService(IProductsRepository productsRepository) : IProducts
 
     public Product Get(long id) => _productsRepository.Get(id);
 
-    public List<Product> List() => _productsRepository.List();
+    public List<Product> List(string? search)
+    {
+        var products = _productsRepository.List();
+
+        if (string.IsNullOrWhiteSpace(search))
+        {
+            return products;
+        }
+
+        var filteredProducts = products.Where(p =>
+            p.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+            p.Barcode.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+            p.Id.ToString().Contains(search, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        return filteredProducts;
+    }
 
     public Product Create(Product product) => _productsRepository.Create(product);
 }
