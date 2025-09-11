@@ -1,6 +1,7 @@
-﻿using Application.Services.Interfaces;
+using Application.Services.Interfaces;
 using Domain.Models;
 using Infrastructure.Repositories.Interfaces;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,25 +14,25 @@ namespace Application.Services
     {
         private readonly ITransactionsRepository _transactionsRepository;
         private readonly ITransactionItemsRepository _transactionItemsRepository;
-        private readonly IProductsRepository _productsRepository;
+        private readonly IInventoryItemRepository _inventoryItemRepository;
         private readonly ICustomersRepository _customersRepository;
         private readonly IConfiguration _configuration;
 
         public TransactionsService(
             ITransactionsRepository transactionsRepository,
             ITransactionItemsRepository transactionItemsRepository,
-            IProductsRepository productsRepository,
+            IInventoryItemRepository inventoryItemRepository,
             ICustomersRepository customersRepository,
             IConfiguration configuration)
         {
             _transactionsRepository = transactionsRepository;
             _transactionItemsRepository = transactionItemsRepository;
-            _productsRepository = productsRepository;
+            _inventoryItemRepository = inventoryItemRepository;
             _customersRepository = customersRepository;
             _configuration = configuration;
         }
 
-        public async Task<Transaction> CreateTransactionAsync(int customerId, int siteId, string pin, Dictionary<int, int> items, string transactionType, string confirmationType, string? signatureData)
+        public async Task<Transaction> CreateTransactionAsync(int customerId, int siteId, string pin, IEnumerable<Guid> inventoryItemIds, string transactionType, string confirmationType, string? signatureData)
         {
             // 1. Validate Confirmation (PIN or Signature)
             var normalizedConfirmationType = confirmationType.ToLowerInvariant();
@@ -55,37 +56,39 @@ namespace Application.Services
                 throw new InvalidOperationException("Invalid confirmation type. Must be 'pin' or 'signature'.");
             }
 
-            // Normalize transaction type
             var normalizedTransactionType = transactionType.ToLowerInvariant();
             if (normalizedTransactionType != "take" && normalizedTransactionType != "return")
             {
                 throw new InvalidOperationException("Invalid transaction type. Must be 'take' or 'return'.");
             }
 
-            // 2. Validate Stock (Cycle 6) and prepare updates
-            var productsToUpdate = new List<Product>();
-            foreach (var item in items)
+            // 2. Validate Inventory Items and prepare updates
+            var itemsToUpdate = new List<InventoryItem>();
+            foreach (var itemId in inventoryItemIds)
             {
-                var product = _productsRepository.Get(item.Key);
-                if (product == null)
+                var item = _inventoryItemRepository.Get(itemId);
+                if (item == null)
                 {
-                    throw new InvalidOperationException($"Product with ID {item.Key} not found.");
+                    throw new InvalidOperationException($"Inventory item with ID {itemId} not found.");
                 }
 
                 if (normalizedTransactionType == "take")
                 {
-                    if (product.Quantity < item.Value)
+                    if (item.Status != InventoryItemStatus.InStock)
                     {
-                        throw new InvalidOperationException($"Insufficient stock for product '{product.Name}'. Requested: {item.Value}, Available: {product.Quantity}.");
+                        throw new InvalidOperationException($"Item {item.Id} is not in stock.");
                     }
-                    product.Quantity -= item.Value;
+                    item.Status = InventoryItemStatus.Taken;
                 }
                 else // "return"
                 {
-                    product.Quantity += item.Value;
+                    if (item.Status != InventoryItemStatus.Taken)
+                    {
+                        throw new InvalidOperationException($"Item {item.Id} was not taken.");
+                    }
+                    item.Status = InventoryItemStatus.InStock;
                 }
-
-                productsToUpdate.Add(product);
+                itemsToUpdate.Add(item);
             }
 
             // 3. Create Transaction and TransactionItems
@@ -101,11 +104,10 @@ namespace Application.Services
                 TransactionType = normalizedTransactionType
             };
 
-            var transactionItems = items.Select(item => new TransactionItem
+            var transactionItems = inventoryItemIds.Select(itemId => new TransactionItem
             {
                 TransactionId = newTransactionId,
-                ProductId = item.Key,
-                Quantity = item.Value
+                InventoryItemId = itemId
             }).ToList();
 
             // 4. Handle Signature Saving
@@ -116,15 +118,11 @@ namespace Application.Services
                 {
                     throw new InvalidOperationException("Signature storage path is not configured.");
                 }
-
                 Directory.CreateDirectory(storagePath);
-
-                // Remove the data URL prefix if it exists (e.g., "data:image/png;base64,")
                 var base64Data = signatureData!.Contains(',') ? signatureData.Split(',')[1] : signatureData;
                 var fileBytes = Convert.FromBase64String(base64Data);
                 var fileName = $"{newTransactionId}_{DateTime.UtcNow:yyyyMMddHHmmss}.png";
                 var filePath = Path.Combine(storagePath, fileName);
-
                 await File.WriteAllBytesAsync(filePath, fileBytes);
                 transaction.SignatureFilePath = filePath;
             }
@@ -133,11 +131,48 @@ namespace Application.Services
             await _transactionsRepository.AddAsync(transaction);
             await _transactionItemsRepository.AddRangeAsync(transactionItems);
 
-            // 5. Update stock in repository
-            foreach (var product in productsToUpdate)
+            foreach (var item in itemsToUpdate)
             {
-                await _productsRepository.UpdateAsync(product);
+                await _inventoryItemRepository.UpdateAsync(item);
             }
+
+            return transaction;
+        }
+
+        public async Task<Transaction> CreateSelfCheckoutTransactionAsync(int customerId, int siteId, Guid inventoryItemId)
+        {
+            var item = _inventoryItemRepository.Get(inventoryItemId);
+            if (item == null)
+            {
+                throw new InvalidOperationException($"Inventory item with ID {inventoryItemId} not found.");
+            }
+            if (item.Status != InventoryItemStatus.InStock)
+            {
+                throw new InvalidOperationException($"Item {item.Id} is not in stock.");
+            }
+            item.Status = InventoryItemStatus.Taken;
+
+            var allTransactions = await _transactionsRepository.GetAllAsync();
+            var newTransactionId = allTransactions.Any() ? allTransactions.Max(t => t.Id) + 1 : 1;
+
+            var transaction = new Transaction
+            {
+                Id = newTransactionId,
+                CustomerId = customerId,
+                SiteId = siteId,
+                Timestamp = DateTime.UtcNow,
+                TransactionType = "take"
+            };
+
+            var transactionItem = new TransactionItem
+            {
+                TransactionId = newTransactionId,
+                InventoryItemId = inventoryItemId
+            };
+
+            await _transactionsRepository.AddAsync(transaction);
+            await _transactionItemsRepository.AddRangeAsync(new List<TransactionItem> { transactionItem });
+            await _inventoryItemRepository.UpdateAsync(item);
 
             return transaction;
         }
@@ -151,5 +186,6 @@ namespace Application.Services
         {
             return await _transactionsRepository.GetByIdAsync(id);
         }
+
     }
 }

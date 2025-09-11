@@ -1,18 +1,40 @@
-﻿using Application.Services.Interfaces;
+using Application.Services.Interfaces;
 using Domain.Models;
 using Infrastructure.Repositories.Interfaces;
 
 namespace Application.Services;
 
-public class ProductsService(IProductsRepository productsRepository) : IProductsService
+public class ProductsService : IProductsService
 {
-    private readonly IProductsRepository _productsRepository = productsRepository;
+    private readonly IProductsRepository _productsRepository;
+    private readonly IInventoryService _inventoryService;
+    private readonly IInventoryItemRepository _inventoryItemRepository;
 
-    public Product Get(long id) => _productsRepository.Get(id);
+    public ProductsService(IProductsRepository productsRepository, IInventoryService inventoryService, IInventoryItemRepository inventoryItemRepository)
+    {
+        _productsRepository = productsRepository;
+        _inventoryService = inventoryService;
+        _inventoryItemRepository = inventoryItemRepository;
+    }
 
-    public List<Product> List(string? search = null)
+    public async Task<Product> Get(long id)
+    {
+        var product = _productsRepository.Get(id);
+        if (product != null)
+        {
+            product.Quantity = await _inventoryService.GetProductQuantity(product.Id);
+        }
+        return product;
+    }
+
+    public async Task<List<Product>> List(string? search = null)
     {
         var products = _productsRepository.List();
+
+        foreach (var product in products)
+        {
+            product.Quantity = await _inventoryService.GetProductQuantity(product.Id);
+        }
 
         if (string.IsNullOrWhiteSpace(search))
         {
@@ -37,6 +59,11 @@ public class ProductsService(IProductsRepository productsRepository) : IProducts
 
     public async Task DeleteAsync(int id)
     {
+        var itemsToDelete = await _inventoryService.GetItemsByProduct(id);
+        foreach (var item in itemsToDelete)
+        {
+            await _inventoryItemRepository.DeleteAsync(item.Id);
+        }
         await _productsRepository.DeleteAsync(id);
     }
 }

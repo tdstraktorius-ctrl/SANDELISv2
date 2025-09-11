@@ -15,6 +15,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<ITransactionsService, TransactionsService>();
         services.AddTransient<IAuthService, AuthService>();
         services.AddTransient<IUsersService, UsersService>();
+        services.AddTransient<IInventoryService, InventoryService>();
         services.AddInfrastructure();
     }
 }

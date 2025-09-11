@@ -101,7 +101,6 @@ public class ProductsRepository : IProductsRepository
                     productToUpdate.Name = product.Name;
                     productToUpdate.Description = product.Description;
                     productToUpdate.Barcode = product.Barcode;
-                    productToUpdate.Quantity = product.Quantity;
 
                     using var writer = new StreamWriter(_filePath, append: false);
                     using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);

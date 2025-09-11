@@ -48,7 +48,7 @@ using Domain.Constants;
                 request.CustomerId,
                 request.SiteId,
                 request.Pin,
-                request.Items,
+                request.InventoryItemIds,
                 request.TransactionType,
                 request.ConfirmationType,
                 request.SignatureData);
@@ -62,7 +62,7 @@ using Domain.Constants;
         public int CustomerId { get; set; }
         public int SiteId { get; set; }
         public string Pin { get; set; } = string.Empty;
-        public Dictionary<int, int> Items { get; set; } = new();
+        public IEnumerable<Guid> InventoryItemIds { get; set; } = new List<Guid>();
         public string TransactionType { get; set; } = "take"; // Default to "take"
         public string ConfirmationType { get; set; } = "pin"; // 'pin' or 'signature'
         public string? SignatureData { get; set; } // base64 encoded image

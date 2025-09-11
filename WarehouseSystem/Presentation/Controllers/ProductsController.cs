@@ -16,17 +16,17 @@ public class ProductsController(IProductsService productsService) : Controller
 
     [HttpGet("{id}")]
     [Authorize(Policy = Permissions.Products.View)]
-    public IActionResult Get(long id)
+    public async Task<IActionResult> Get(long id)
     {
-        var product = _productsService.Get(id);
+        var product = await _productsService.Get(id);
         return Ok(product);
     }
 
     [HttpGet()]
     [Authorize(Policy = Permissions.Products.View)]
-    public IActionResult List([FromQuery] string? search)
+    public async Task<IActionResult> List([FromQuery] string? search)
     {
-        var products = _productsService.List(search);
+        var products = await _productsService.List(search);
         return Ok(products);
     }
 

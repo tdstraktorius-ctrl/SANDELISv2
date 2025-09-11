@@ -14,5 +14,6 @@ public static class ServiceCollectionExtensions
         services.AddTransient<ITransactionsRepository, TransactionsRepository>();
         services.AddTransient<ITransactionItemsRepository, TransactionItemsRepository>();
         services.AddTransient<IUsersRepository, UsersRepository>();
+        services.AddTransient<IInventoryItemRepository, InventoryItemRepository>();
     }
 }
