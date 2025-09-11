@@ -37,7 +37,14 @@ namespace Presentation.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateTransaction([FromBody] CreateTransactionRequest request)
         {
-            var newTransaction = await _transactionsService.CreateTransactionAsync(request.CustomerId, request.SiteId, request.Pin, request.Items, request.TransactionType);
+            var newTransaction = await _transactionsService.CreateTransactionAsync(
+                request.CustomerId,
+                request.SiteId,
+                request.Pin,
+                request.Items,
+                request.TransactionType,
+                request.ConfirmationType,
+                request.SignatureData);
 
             return CreatedAtAction(nameof(GetById), new { id = newTransaction.Id }, newTransaction);
         }
@@ -50,5 +57,7 @@ namespace Presentation.Controllers
         public string Pin { get; set; } = string.Empty;
         public Dictionary<int, int> Items { get; set; } = new();
         public string TransactionType { get; set; } = "take"; // Default to "take"
+        public string ConfirmationType { get; set; } = "pin"; // 'pin' or 'signature'
+        public string? SignatureData { get; set; } // base64 encoded image
     }
 }

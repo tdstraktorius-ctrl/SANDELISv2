@@ -7,4 +7,5 @@ public class Transaction
     public DateTime Timestamp { get; set; }
     public int CustomerId { get; set; }
     public int SiteId { get; set; }
+    public string? SignatureFilePath { get; set; }
 }

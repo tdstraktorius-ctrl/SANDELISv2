@@ -15,26 +15,44 @@ namespace Application.Services
         private readonly ITransactionItemsRepository _transactionItemsRepository;
         private readonly IProductsRepository _productsRepository;
         private readonly ICustomersRepository _customersRepository;
+        private readonly IConfiguration _configuration;
 
         public TransactionsService(
             ITransactionsRepository transactionsRepository,
             ITransactionItemsRepository transactionItemsRepository,
             IProductsRepository productsRepository,
-            ICustomersRepository customersRepository)
+            ICustomersRepository customersRepository,
+            IConfiguration configuration)
         {
             _transactionsRepository = transactionsRepository;
             _transactionItemsRepository = transactionItemsRepository;
             _productsRepository = productsRepository;
             _customersRepository = customersRepository;
+            _configuration = configuration;
         }
 
-        public async Task<Transaction> CreateTransactionAsync(int customerId, int siteId, string pin, Dictionary<int, int> items, string transactionType)
+        public async Task<Transaction> CreateTransactionAsync(int customerId, int siteId, string pin, Dictionary<int, int> items, string transactionType, string confirmationType, string? signatureData)
         {
-            // 1. Validate PIN (Cycle 4)
-            var customer = _customersRepository.Get(customerId);
-            if (customer == null || !BCrypt.Net.BCrypt.Verify(pin, customer.HashedPin))
+            // 1. Validate Confirmation (PIN or Signature)
+            var normalizedConfirmationType = confirmationType.ToLowerInvariant();
+            if (normalizedConfirmationType == "pin")
             {
-                throw new AuthenticationException("Invalid PIN.");
+                var customer = _customersRepository.Get(customerId);
+                if (customer == null || !BCrypt.Net.BCrypt.Verify(pin, customer.HashedPin))
+                {
+                    throw new AuthenticationException("Invalid PIN.");
+                }
+            }
+            else if (normalizedConfirmationType == "signature")
+            {
+                if (string.IsNullOrWhiteSpace(signatureData))
+                {
+                    throw new InvalidOperationException("Signature data is required for signature confirmation.");
+                }
+            }
+            else
+            {
+                throw new InvalidOperationException("Invalid confirmation type. Must be 'pin' or 'signature'.");
             }
 
             // Normalize transaction type
@@ -90,7 +108,28 @@ namespace Application.Services
                 Quantity = item.Value
             }).ToList();
 
-            // 4. Persist changes
+            // 4. Handle Signature Saving
+            if (normalizedConfirmationType == "signature")
+            {
+                var storagePath = _configuration.GetValue<string>("StoragePaths:Signatures");
+                if (string.IsNullOrWhiteSpace(storagePath))
+                {
+                    throw new InvalidOperationException("Signature storage path is not configured.");
+                }
+
+                Directory.CreateDirectory(storagePath);
+
+                // Remove the data URL prefix if it exists (e.g., "data:image/png;base64,")
+                var base64Data = signatureData!.Contains(',') ? signatureData.Split(',')[1] : signatureData;
+                var fileBytes = Convert.FromBase64String(base64Data);
+                var fileName = $"{newTransactionId}_{DateTime.UtcNow:yyyyMMddHHmmss}.png";
+                var filePath = Path.Combine(storagePath, fileName);
+
+                await File.WriteAllBytesAsync(filePath, fileBytes);
+                transaction.SignatureFilePath = filePath;
+            }
+
+            // 5. Persist changes
             await _transactionsRepository.AddAsync(transaction);
             await _transactionItemsRepository.AddRangeAsync(transactionItems);
 
