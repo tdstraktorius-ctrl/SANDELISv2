@@ -13,4 +13,14 @@ public class SitesService(ISitesRepository sitesRepository) : ISitesService
     public List<Site> List() => _sitesRepository.List();
 
     public Site Create(Site site) => _sitesRepository.Create(site);
+
+    public async Task UpdateAsync(Site site)
+    {
+        await _sitesRepository.UpdateAsync(site);
+    }
+
+    public async Task DeleteAsync(int id)
+    {
+        await _sitesRepository.DeleteAsync(id);
+    }
 }

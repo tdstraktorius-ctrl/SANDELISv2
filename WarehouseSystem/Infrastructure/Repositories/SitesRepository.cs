@@ -5,9 +5,17 @@ using System.Globalization;
 
 namespace Infrastructure.Repositories;
 
+using Microsoft.Extensions.Configuration;
+
 public class SitesRepository : ISitesRepository
 {
-    private const string _filePath = "C:\\Test\\sites.csv";
+    private readonly string _filePath;
+
+    public SitesRepository(IConfiguration configuration)
+    {
+        _filePath = configuration.GetValue<string>("CsvFilePaths:Sites")
+            ?? throw new System.ArgumentNullException(nameof(configuration), "Sites CSV file path is not configured.");
+    }
 
     public Site Get(long id)
     {
@@ -42,5 +50,38 @@ public class SitesRepository : ISitesRepository
         csv.NextRecord();
 
         return site;
+    }
+
+    public async Task UpdateAsync(Site site)
+    {
+        await Task.Run(() =>
+        {
+            var sites = List();
+            var siteToUpdate = sites.FirstOrDefault(s => s.Id == site.Id);
+            if (siteToUpdate != null)
+            {
+                siteToUpdate.Name = site.Name;
+
+                using var writer = new StreamWriter(_filePath, append: false);
+                using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
+                csv.WriteRecords(sites);
+            }
+        });
+    }
+
+    public async Task DeleteAsync(int id)
+    {
+        await Task.Run(() =>
+        {
+            var sites = List();
+            var siteToDelete = sites.FirstOrDefault(s => s.Id == id);
+            if (siteToDelete != null)
+            {
+                sites.Remove(siteToDelete);
+                using var writer = new StreamWriter(_filePath, append: false);
+                using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
+                csv.WriteRecords(sites);
+            }
+        });
     }
 }

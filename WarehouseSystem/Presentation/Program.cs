@@ -34,7 +34,23 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-builder.Services.AddAuthorization();
+// Dynamically add authorization policies for each permission
+builder.Services.AddSingleton<IAuthorizationHandler, Presentation.Authorization.HasPermissionHandler>();
+builder.Services.AddAuthorization(options =>
+{
+    var permissions = typeof(Domain.Constants.Permissions)
+        .GetNestedTypes()
+        .SelectMany(type => type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+        .Where(field => field.IsLiteral && !field.IsInitOnly)
+        .Select(field => (string)field.GetValue(null)!)
+        .ToList();
+
+    foreach (var permission in permissions)
+    {
+        options.AddPolicy(permission, policy =>
+            policy.Requirements.Add(new Presentation.Authorization.HasPermissionRequirement(permission)));
+    }
+});
 
 
 var app = builder.Build();
@@ -62,14 +78,22 @@ using (var scope = app.Services.CreateScope())
     var users = await usersRepository.GetAllAsync();
     if (!users.Any())
     {
+        var allPermissions = typeof(Domain.Constants.Permissions)
+            .GetNestedTypes()
+            .SelectMany(type => type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+            .Where(field => field.IsLiteral && !field.IsInitOnly)
+            .Select(field => (string)field.GetValue(null)!)
+            .ToList();
+
         var adminUser = new Domain.Models.User
         {
             Username = "admin",
             PasswordHash = BCrypt.Net.BCrypt.HashPassword("admin123"),
-            Role = "Admin"
+            Role = "Admin",
+            Permissions = string.Join(",", allPermissions)
         };
         await usersRepository.AddAsync(adminUser);
-        Console.WriteLine("Default admin user created.");
+        Console.WriteLine("Default admin user created with all permissions.");
     }
 }
 

@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Presentation.Controllers;
 
+using Domain.Constants;
+
 [ApiController]
 [Route("products")]
 [Authorize]
@@ -13,6 +15,7 @@ public class ProductsController(IProductsService productsService) : Controller
     private readonly IProductsService _productsService = productsService;
 
     [HttpGet("{id}")]
+    [Authorize(Policy = Permissions.Products.View)]
     public IActionResult Get(long id)
     {
         var product = _productsService.Get(id);
@@ -20,6 +23,7 @@ public class ProductsController(IProductsService productsService) : Controller
     }
 
     [HttpGet()]
+    [Authorize(Policy = Permissions.Products.View)]
     public IActionResult List([FromQuery] string? search)
     {
         var products = _productsService.List(search);
@@ -27,7 +31,7 @@ public class ProductsController(IProductsService productsService) : Controller
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin,Warehouse Worker")]
+    [Authorize(Policy = Permissions.Products.Create)]
     public IActionResult Create(Product product)
     {
         var newProduct = _productsService.Create(product);
@@ -35,7 +39,7 @@ public class ProductsController(IProductsService productsService) : Controller
     }
 
     [HttpPut("{id}")]
-    [Authorize(Roles = "Admin,Warehouse Worker")]
+    [Authorize(Policy = Permissions.Products.Edit)]
     public async Task<IActionResult> Update(int id, Product product)
     {
         if (id != product.Id)
@@ -47,7 +51,7 @@ public class ProductsController(IProductsService productsService) : Controller
     }
 
     [HttpDelete("{id}")]
-    [Authorize(Roles = "Admin,Warehouse Worker")]
+    [Authorize(Policy = Permissions.Products.Delete)]
     public async Task<IActionResult> Delete(int id)
     {
         await _productsService.DeleteAsync(id);

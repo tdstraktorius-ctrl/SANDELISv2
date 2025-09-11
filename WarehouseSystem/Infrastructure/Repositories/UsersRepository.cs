@@ -48,6 +48,18 @@ namespace Infrastructure.Repositories
             });
         }
 
+        public async Task<User?> GetByIdAsync(int id)
+        {
+            return await Task.Run(() =>
+            {
+                lock (_fileLock)
+                {
+                    var users = ReadUsersFromFile();
+                    return users.FirstOrDefault(u => u.Id == id);
+                }
+            });
+        }
+
         private List<User> ReadUsersFromFile()
         {
             if (!File.Exists(_filePath))
@@ -73,6 +85,47 @@ namespace Infrastructure.Repositories
                 lock (_fileLock)
                 {
                     return ReadUsersFromFile();
+                }
+            });
+        }
+
+        public async Task UpdateAsync(User user)
+        {
+            await Task.Run(() =>
+            {
+                lock (_fileLock)
+                {
+                    var users = ReadUsersFromFile();
+                    var userToUpdate = users.FirstOrDefault(u => u.Id == user.Id);
+                    if (userToUpdate != null)
+                    {
+                        userToUpdate.Username = user.Username;
+                        userToUpdate.Role = user.Role;
+                        userToUpdate.Permissions = user.Permissions;
+                        // Do not update password hash here unless specifically intended
+                        if (!string.IsNullOrWhiteSpace(user.PasswordHash))
+                        {
+                            userToUpdate.PasswordHash = user.PasswordHash;
+                        }
+                        WriteUsersToFile(users);
+                    }
+                }
+            });
+        }
+
+        public async Task DeleteAsync(int id)
+        {
+            await Task.Run(() =>
+            {
+                lock (_fileLock)
+                {
+                    var users = ReadUsersFromFile();
+                    var userToDelete = users.FirstOrDefault(u => u.Id == id);
+                    if (userToDelete != null)
+                    {
+                        users.Remove(userToDelete);
+                        WriteUsersToFile(users);
+                    }
                 }
             });
         }

@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 
 namespace Presentation.Controllers
 {
+using Domain.Constants;
+
     [ApiController]
     [Route("transactions")]
     [Authorize]
@@ -19,7 +21,7 @@ namespace Presentation.Controllers
         }
 
         [HttpGet]
-        [Authorize(Roles = "Admin,Warehouse Worker")]
+    [Authorize(Policy = Permissions.Transactions.ViewAll)]
         public async Task<IActionResult> GetHistory()
         {
             var history = await _transactionsService.GetTransactionsHistoryAsync();
@@ -27,7 +29,7 @@ namespace Presentation.Controllers
         }
 
         [HttpGet("{id}", Name = "GetTransactionById")]
-        [Authorize(Roles = "Admin,Warehouse Worker")]
+    [Authorize(Policy = Permissions.Transactions.ViewAll)]
         public async Task<IActionResult> GetById(int id)
         {
             var transaction = await _transactionsService.GetTransactionByIdAsync(id);
@@ -39,7 +41,7 @@ namespace Presentation.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin,Seller,Electrician,Warehouse Worker")]
+    [Authorize(Policy = Permissions.Transactions.Create)]
         public async Task<IActionResult> CreateTransaction([FromBody] CreateTransactionRequest request)
         {
             var newTransaction = await _transactionsService.CreateTransactionAsync(

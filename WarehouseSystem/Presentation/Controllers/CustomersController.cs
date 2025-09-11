@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Presentation.Controllers;
 
+using Domain.Constants;
+
 [ApiController]
 [Route("customers")]
 [Authorize]
@@ -13,6 +15,7 @@ public class CustomersController(ICustomersService customersService) : Controlle
     private readonly ICustomersService _customersService = customersService;
 
     [HttpGet("{id}")]
+    [Authorize(Policy = Permissions.Customers.View)]
     public IActionResult Get(long id)
     {
         var customer = _customersService.Get(id);
@@ -20,6 +23,7 @@ public class CustomersController(ICustomersService customersService) : Controlle
     }
 
     [HttpGet()]
+    [Authorize(Policy = Permissions.Customers.View)]
     public IActionResult List()
     {
         var customers = _customersService.List();
@@ -27,10 +31,30 @@ public class CustomersController(ICustomersService customersService) : Controlle
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin,Seller")]
+    [Authorize(Policy = Permissions.Customers.Create)]
     public IActionResult Create(Customer customer)
     {
         var newCustomer = _customersService.Create(customer);
         return Ok(newCustomer);
+    }
+
+    [HttpPut("{id}")]
+    [Authorize(Policy = Permissions.Customers.Edit)]
+    public async Task<IActionResult> Update(int id, Customer customer)
+    {
+        if (id != customer.Id)
+        {
+            return BadRequest();
+        }
+        await _customersService.UpdateAsync(customer);
+        return NoContent();
+    }
+
+    [HttpDelete("{id}")]
+    [Authorize(Policy = Permissions.Customers.Delete)]
+    public async Task<IActionResult> Delete(int id)
+    {
+        await _customersService.DeleteAsync(id);
+        return NoContent();
     }
 }

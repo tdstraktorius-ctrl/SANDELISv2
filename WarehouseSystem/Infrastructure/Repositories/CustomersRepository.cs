@@ -50,4 +50,38 @@ public class CustomersRepository : ICustomersRepository
 
         return customer;
     }
+
+    public async Task UpdateAsync(Customer customer)
+    {
+        await Task.Run(() =>
+        {
+            var customers = List();
+            var customerToUpdate = customers.FirstOrDefault(c => c.Id == customer.Id);
+            if (customerToUpdate != null)
+            {
+                customerToUpdate.Name = customer.Name;
+                customerToUpdate.HashedPin = customer.HashedPin;
+
+                using var writer = new StreamWriter(_filePath, append: false);
+                using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
+                csv.WriteRecords(customers);
+            }
+        });
+    }
+
+    public async Task DeleteAsync(int id)
+    {
+        await Task.Run(() =>
+        {
+            var customers = List();
+            var customerToDelete = customers.FirstOrDefault(c => c.Id == id);
+            if (customerToDelete != null)
+            {
+                customers.Remove(customerToDelete);
+                using var writer = new StreamWriter(_filePath, append: false);
+                using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
+                csv.WriteRecords(customers);
+            }
+        });
+    }
 }
