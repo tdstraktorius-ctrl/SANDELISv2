@@ -70,73 +70,75 @@ public class InventoryItemRepository : IInventoryItemRepository
 
     public async Task<InventoryItem> GetAvailableItemByProductId(int productId)
     {
-        return await Task.Run(() =>
-        {
-            var items = List();
-            return items.FirstOrDefault(item => item.ProductId == productId && item.Status == InventoryItemStatus.InStock);
-        });
+        var items = await ListAllAsync();
+        return items.FirstOrDefault(item => item.ProductId == productId && item.Status == InventoryItemStatus.InStock);
     }
 
-    public async Task<InventoryItem> CreateAsync(InventoryItem inventoryItem)
+    public async Task<IEnumerable<InventoryItem>> GetAvailableItemsByProductId(int productId, int quantity)
     {
-        await Task.Run(async () =>
+        var items = await ListAllAsync();
+        return items.Where(item => item.ProductId == productId && item.Status == InventoryItemStatus.InStock).Take(quantity);
+    }
+
+    public async Task<IEnumerable<InventoryItem>> GetTakenItemsByProductId(int productId, int quantity)
+    {
+        var items = await ListAllAsync();
+        return items.Where(item => item.ProductId == productId && item.Status == InventoryItemStatus.Taken).Take(quantity);
+    }
+
+    public async Task AddAsync(InventoryItem inventoryItem)
+    {
+        var items = await ListAllAsync();
+        items.Add(inventoryItem);
+
+        await WriteToFileAsync(items);
+        _cache.Remove(InventoryItemsCacheKey);
+    }
+
+    private async Task WriteToFileAsync(List<InventoryItem> items)
+    {
+        await Task.Run(() =>
         {
             lock (_fileLock)
             {
-                var items = await ListAllAsync();
-                items.Add(inventoryItem);
-
                 using var writer = new StreamWriter(_filePath, append: false);
                 using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
                 csv.WriteRecords(items);
             }
         });
-
-        _cache.Remove(InventoryItemsCacheKey);
-        return inventoryItem;
     }
 
     public async Task UpdateAsync(InventoryItem inventoryItem)
     {
-        await Task.Run(async () =>
+        var items = await ListAllAsync();
+        var itemToUpdate = items.FirstOrDefault(i => i.Id == inventoryItem.Id);
+        if (itemToUpdate != null)
         {
-            lock (_fileLock)
-            {
-                var items = await ListAllAsync();
-                var itemToUpdate = items.FirstOrDefault(i => i.Id == inventoryItem.Id);
-                if (itemToUpdate != null)
-                {
-                    itemToUpdate.ProductId = inventoryItem.ProductId;
-                    itemToUpdate.DateOfReceipt = inventoryItem.DateOfReceipt;
-                    itemToUpdate.QRCode = inventoryItem.QRCode;
-                    itemToUpdate.Status = inventoryItem.Status;
+            itemToUpdate.ProductId = inventoryItem.ProductId;
+            itemToUpdate.DateOfReceipt = inventoryItem.DateOfReceipt;
+            itemToUpdate.QRCode = inventoryItem.QRCode;
+            itemToUpdate.Status = inventoryItem.Status;
 
-                    using var writer = new StreamWriter(_filePath, append: false);
-                    using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
-                    csv.WriteRecords(items);
-                }
-            }
-        });
-        _cache.Remove(InventoryItemsCacheKey);
+            await WriteToFileAsync(items);
+            _cache.Remove(InventoryItemsCacheKey);
+        }
     }
 
     public async Task DeleteAsync(Guid id)
     {
-        await Task.Run(async () =>
+        var items = await ListAllAsync();
+        var itemToDelete = items.FirstOrDefault(i => i.Id == id);
+        if (itemToDelete != null)
         {
-            lock (_fileLock)
-            {
-                var items = await ListAllAsync();
-                var itemToDelete = items.FirstOrDefault(i => i.Id == id);
-                if (itemToDelete != null)
-                {
-                    items.Remove(itemToDelete);
-                    using var writer = new StreamWriter(_filePath, append: false);
-                    using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
-                    csv.WriteRecords(items);
-                }
-            }
-        });
-        _cache.Remove(InventoryItemsCacheKey);
+            items.Remove(itemToDelete);
+            await WriteToFileAsync(items);
+            _cache.Remove(InventoryItemsCacheKey);
+        }
+    }
+
+    public InventoryItem Get(Guid id)
+    {
+        var items = ListAllAsync().Result;
+        return items.FirstOrDefault(item => item.Id == id);
     }
 }

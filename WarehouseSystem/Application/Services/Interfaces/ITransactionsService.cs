@@ -1,4 +1,5 @@
-﻿using Domain.Models;
+﻿using Application.DTOs;
+using Domain.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -11,5 +12,6 @@ namespace Application.Services.Interfaces
         Task<Transaction> CreateSelfCheckoutTransactionAsync(int customerId, int siteId, List<int> productIds);
         Task<IEnumerable<Transaction>> GetTransactionsHistoryAsync();
         Task<Transaction> GetTransactionByIdAsync(int id);
+        Task<Transaction> CreateWarehouseTransactionAsync(int requestSiteId, string requestTransactionType, List<TransactionItemDto> requestItems);
     }
 }

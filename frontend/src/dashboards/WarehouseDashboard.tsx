@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import inventoryService from '../services/inventoryService';
+import WarehouseOperations from '../components/warehouse/WarehouseOperations';
 
 interface InventoryItem {
     id: string;
@@ -33,6 +34,8 @@ const WarehouseDashboard: React.FC = () => {
 
     return (
         <div style={{ padding: '20px' }}>
+            <WarehouseOperations />
+            <hr style={{ margin: '40px 0' }} />
             <h1>Inventory</h1>
             {error && <p style={{ color: 'red' }}>{error}</p>}
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>

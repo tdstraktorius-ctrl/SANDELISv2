@@ -46,6 +46,7 @@ public class ProductsService : IProductsService
         return products.Where(p =>
             p.Name.ToLowerInvariant().Contains(lowerCaseSearch) ||
             p.Barcode.ToLowerInvariant().Contains(lowerCaseSearch) ||
+            p.LegacyCode.ToLowerInvariant().Contains(lowerCaseSearch) ||
             p.Description.ToLowerInvariant().Contains(lowerCaseSearch)
         ).ToList();
     }
