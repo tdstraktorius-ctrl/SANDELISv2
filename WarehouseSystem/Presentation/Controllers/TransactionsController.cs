@@ -1,8 +1,10 @@
+using Application.DTOs;
 using Application.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Authentication;
 using System.Threading.Tasks;
 
 namespace Presentation.Controllers;
@@ -19,22 +21,24 @@ public class TransactionsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] IEnumerable<TransactionItemRequest> items)
+    public async Task<IActionResult> Create([FromBody] CreateTransactionRequest request)
     {
-        if (items == null || !items.Any())
+        if (request?.Items == null || !request.Items.Any())
         {
             return BadRequest("Transaction must contain at least one item.");
         }
 
         try
         {
-            await _transactionsService.CreateTransactionAsync(items);
+            await _transactionsService.CreateTransactionAsync(request);
             return Ok("Transaction created successfully.");
+        }
+        catch (AuthenticationException ex)
+        {
+            return Unauthorized(ex.Message);
         }
         catch (Exception ex)
         {
-            // For CIKLAS 6 (Insufficient Stock), this will catch the exception from the service
-            // and return a client-friendly error message.
             return BadRequest(ex.Message);
         }
     }
