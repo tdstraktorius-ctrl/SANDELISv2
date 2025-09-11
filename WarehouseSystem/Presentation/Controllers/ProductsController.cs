@@ -18,9 +18,9 @@ public class ProductsController(IProductsService productsService) : Controller
     }
 
     [HttpGet()]
-    public IActionResult List()
+    public IActionResult List([FromQuery] string? search)
     {
-        var products = _productsService.List();
+        var products = _productsService.List(search);
         return Ok(products);
     }
 

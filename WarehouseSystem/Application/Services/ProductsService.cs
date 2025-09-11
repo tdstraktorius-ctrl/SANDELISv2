@@ -10,7 +10,23 @@ public class ProductsService(IProductsRepository productsRepository) : IProducts
 
     public Product Get(long id) => _productsRepository.Get(id);
 
-    public List<Product> List() => _productsRepository.List();
+    public List<Product> List(string? search = null)
+    {
+        var products = _productsRepository.List();
+
+        if (string.IsNullOrWhiteSpace(search))
+        {
+            return products;
+        }
+
+        var lowerCaseSearch = search.ToLowerInvariant();
+
+        return products.Where(p =>
+            p.Name.ToLowerInvariant().Contains(lowerCaseSearch) ||
+            p.Barcode.ToLowerInvariant().Contains(lowerCaseSearch) ||
+            p.Description.ToLowerInvariant().Contains(lowerCaseSearch)
+        ).ToList();
+    }
 
     public Product Create(Product product) => _productsRepository.Create(product);
 }
