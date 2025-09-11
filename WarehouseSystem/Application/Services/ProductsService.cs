@@ -29,4 +29,14 @@ public class ProductsService(IProductsRepository productsRepository) : IProducts
     }
 
     public Product Create(Product product) => _productsRepository.Create(product);
+
+    public async Task UpdateAsync(Product product)
+    {
+        await _productsRepository.UpdateAsync(product);
+    }
+
+    public async Task DeleteAsync(int id)
+    {
+        await _productsRepository.DeleteAsync(id);
+    }
 }

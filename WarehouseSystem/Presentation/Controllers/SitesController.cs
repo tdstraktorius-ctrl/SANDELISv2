@@ -1,11 +1,13 @@
 ﻿using Application.Services.Interfaces;
 using Domain.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Presentation.Controllers;
 
 [ApiController]
 [Route("sites")]
+[Authorize]
 public class SitesController(ISitesService sitesService) : Controller
 {
     private readonly ISitesService _sitesService = sitesService;
@@ -25,6 +27,7 @@ public class SitesController(ISitesService sitesService) : Controller
     }
 
     [HttpPost()]
+    [Authorize(Roles = "Admin")]
     public IActionResult Create(Site site)
     {
         var newSite = _sitesService.Create(site);

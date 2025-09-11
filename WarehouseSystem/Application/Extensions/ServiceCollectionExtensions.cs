@@ -13,6 +13,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<IProductsService, ProductsService>();
         services.AddTransient<ISitesService, SitesService>();
         services.AddTransient<ITransactionsService, TransactionsService>();
+        services.AddTransient<IAuthService, AuthService>();
         services.AddInfrastructure();
     }
 }

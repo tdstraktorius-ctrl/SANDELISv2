@@ -87,37 +87,48 @@ public class ProductsRepository : IProductsRepository
         return product;
     }
 
-    public async Task UpdateStockAsync(int productId, int newQuantity)
+    public async Task UpdateAsync(Product product)
     {
         await Task.Run(() =>
         {
             lock (_fileLock)
             {
-                // We use the non-cached, file-reading method to ensure we have the latest data before update.
-                // However, the current implementation of List() uses cache. We need to be careful.
-                // A better approach is to read file directly, update, write, then invalidate cache.
-
-                List<Product> products;
-                using (var reader = new StreamReader(_filePath))
-                using (var csv = new CsvReader(reader, CultureInfo.InvariantCulture))
-                {
-                    products = csv.GetRecords<Product>().ToList();
-                }
-
-                var productToUpdate = products.FirstOrDefault(p => p.Id == productId);
-
+                var products = List();
+                var productToUpdate = products.FirstOrDefault(p => p.Id == product.Id);
                 if (productToUpdate != null)
                 {
-                    productToUpdate.Quantity = newQuantity;
+                    // Update all properties from the incoming product
+                    productToUpdate.Name = product.Name;
+                    productToUpdate.Description = product.Description;
+                    productToUpdate.Barcode = product.Barcode;
+                    productToUpdate.Quantity = product.Quantity;
 
-                    // Overwrite the file with the updated list
                     using var writer = new StreamWriter(_filePath, append: false);
                     using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
                     csv.WriteRecords(products);
                 }
             }
         });
+        _cache.Remove(ProductsCacheKey);
+    }
 
+    public async Task DeleteAsync(int id)
+    {
+        await Task.Run(() =>
+        {
+            lock (_fileLock)
+            {
+                var products = List();
+                var productToDelete = products.FirstOrDefault(p => p.Id == id);
+                if (productToDelete != null)
+                {
+                    products.Remove(productToDelete);
+                    using var writer = new StreamWriter(_filePath, append: false);
+                    using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
+                    csv.WriteRecords(products);
+                }
+            }
+        });
         _cache.Remove(ProductsCacheKey);
     }
 }

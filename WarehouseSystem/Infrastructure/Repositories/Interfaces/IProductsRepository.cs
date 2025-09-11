@@ -8,5 +8,6 @@ public interface IProductsRepository
     public Product Get(long id);
     public List<Product> List();
     public Product Create(Product product);
-    Task UpdateStockAsync(int productId, int newQuantity);
+    Task UpdateAsync(Product product);
+    Task DeleteAsync(int id);
 }

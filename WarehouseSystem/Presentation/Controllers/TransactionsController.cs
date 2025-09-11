@@ -1,4 +1,5 @@
 ﻿using Application.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -7,6 +8,7 @@ namespace Presentation.Controllers
 {
     [ApiController]
     [Route("transactions")]
+    [Authorize]
     public class TransactionsController : ControllerBase
     {
         private readonly ITransactionsService _transactionsService;
@@ -17,6 +19,7 @@ namespace Presentation.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Admin,Warehouse Worker")]
         public async Task<IActionResult> GetHistory()
         {
             var history = await _transactionsService.GetTransactionsHistoryAsync();
@@ -24,6 +27,7 @@ namespace Presentation.Controllers
         }
 
         [HttpGet("{id}", Name = "GetTransactionById")]
+        [Authorize(Roles = "Admin,Warehouse Worker")]
         public async Task<IActionResult> GetById(int id)
         {
             var transaction = await _transactionsService.GetTransactionByIdAsync(id);
@@ -35,6 +39,7 @@ namespace Presentation.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin,Seller,Electrician,Warehouse Worker")]
         public async Task<IActionResult> CreateTransaction([FromBody] CreateTransactionRequest request)
         {
             var newTransaction = await _transactionsService.CreateTransactionAsync(

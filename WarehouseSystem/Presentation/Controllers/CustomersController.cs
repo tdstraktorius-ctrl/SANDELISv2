@@ -1,11 +1,13 @@
 ﻿using Application.Services.Interfaces;
 using Domain.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Presentation.Controllers;
 
 [ApiController]
 [Route("customers")]
+[Authorize]
 public class CustomersController(ICustomersService customersService) : Controller
 {
     private readonly ICustomersService _customersService = customersService;
@@ -24,7 +26,8 @@ public class CustomersController(ICustomersService customersService) : Controlle
         return Ok(customers);
     }
 
-    [HttpPost()]
+    [HttpPost]
+    [Authorize(Roles = "Admin,Seller")]
     public IActionResult Create(Customer customer)
     {
         var newCustomer = _customersService.Create(customer);

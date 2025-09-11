@@ -136,7 +136,7 @@ namespace Application.Services
             // 5. Update stock in repository
             foreach (var product in productsToUpdate)
             {
-                await _productsRepository.UpdateStockAsync(product.Id, product.Quantity);
+                await _productsRepository.UpdateAsync(product);
             }
 
             return transaction;
