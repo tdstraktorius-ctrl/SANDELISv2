@@ -1,7 +1,11 @@
 ﻿using CsvHelper;
 using Domain.Models;
 using Infrastructure.Repositories.Interfaces;
+using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Infrastructure.Repositories;
 
@@ -42,5 +46,31 @@ public class ProductsRepository : IProductsRepository
         csv.NextRecord();
 
         return product;
+    }
+
+    public async Task UpdateStockAsync(long productId, int newQuantity)
+    {
+        List<Product> products;
+        using (var reader = new StreamReader(_filePath))
+        using (var csv = new CsvReader(reader, CultureInfo.InvariantCulture))
+        {
+            products = csv.GetRecords<Product>().ToList();
+        }
+
+        var productToUpdate = products.FirstOrDefault(p => p.Id == productId);
+        if (productToUpdate != null)
+        {
+            productToUpdate.Quantity = newQuantity;
+        }
+        else
+        {
+            return;
+        }
+
+        using (var writer = new StreamWriter(_filePath))
+        using (var csv = new CsvWriter(writer, CultureInfo.InvariantCulture))
+        {
+            await csv.WriteRecordsAsync(products);
+        }
     }
 }
