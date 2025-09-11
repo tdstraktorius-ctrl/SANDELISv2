@@ -55,6 +55,14 @@ using Domain.Constants;
 
             return CreatedAtAction(nameof(GetById), new { id = newTransaction.Id }, newTransaction);
         }
+
+        [HttpPost("warehouse")]
+        [Authorize(Policy = Permissions.Transactions.Create)]
+        public async Task<IActionResult> WarehouseTransaction([FromBody] WarehouseTransactionRequest request)
+        {
+            var transaction = await _transactionsService.CreateWarehouseTransactionAsync(request.SiteId, request.TransactionType, request.Items);
+            return Ok(transaction);
+        }
     }
 
     public class CreateTransactionRequest
@@ -66,5 +74,12 @@ using Domain.Constants;
         public string TransactionType { get; set; } = "take"; // Default to "take"
         public string ConfirmationType { get; set; } = "pin"; // 'pin' or 'signature'
         public string? SignatureData { get; set; } // base64 encoded image
+    }
+
+    public class WarehouseTransactionRequest
+    {
+        public string TransactionType { get; set; } = "receive"; // receive, pick, return
+        public List<Application.DTOs.TransactionItemDto> Items { get; set; } = new();
+        public int SiteId { get; set; }
     }
 }
