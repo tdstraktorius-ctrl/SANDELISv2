@@ -20,6 +20,20 @@ namespace Application.Services
         public async Task<User> CreateAsync(User user, string password)
         {
             user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(password);
+
+            if (user.Role == "Salesman")
+            {
+                var permissions = !string.IsNullOrWhiteSpace(user.Permissions)
+                    ? user.Permissions.Split(',').Select(p => p.Trim()).ToList()
+                    : new List<string>();
+
+                if (!permissions.Contains(Domain.Constants.Permissions.Reports.View))
+                {
+                    permissions.Add(Domain.Constants.Permissions.Reports.View);
+                    user.Permissions = string.Join(",", permissions);
+                }
+            }
+
             return await _usersRepository.AddAsync(user);
         }
 

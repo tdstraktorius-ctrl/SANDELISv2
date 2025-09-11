@@ -40,5 +40,10 @@ namespace Domain.Constants
             public const string Edit = "sites:edit";
             public const string Delete = "sites:delete";
         }
+
+        public static class Reports
+        {
+            public const string View = "reports:view";
+        }
     }
 }
