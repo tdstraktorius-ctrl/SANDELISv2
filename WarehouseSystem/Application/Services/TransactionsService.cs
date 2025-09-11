@@ -3,6 +3,7 @@ using Domain.Models;
 using Infrastructure.Repositories.Interfaces;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Application.Services;
@@ -64,5 +65,20 @@ public class TransactionsService : ITransactionsService
             var newQuantity = product.Quantity - item.Quantity;
             await _productsRepository.UpdateStockAsync(item.ProductId, newQuantity);
         }
+    }
+
+    public async Task<IEnumerable<TransactionHistoryRecord>> GetTransactionsHistoryAsync()
+    {
+        var transactionData = await _transactionsRepository.GetAllAsync();
+
+        var historyRecords = transactionData.Select(td => new TransactionHistoryRecord(
+            td.TransactionId,
+            td.TransactionType,
+            td.Timestamp,
+            td.ProductId,
+            td.Quantity
+        ));
+
+        return historyRecords;
     }
 }

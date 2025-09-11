@@ -38,4 +38,11 @@ public class TransactionsController : ControllerBase
             return BadRequest(ex.Message);
         }
     }
+
+    [HttpGet]
+    public async Task<IActionResult> GetHistory()
+    {
+        var history = await _transactionsService.GetTransactionsHistoryAsync();
+        return Ok(history);
+    }
 }

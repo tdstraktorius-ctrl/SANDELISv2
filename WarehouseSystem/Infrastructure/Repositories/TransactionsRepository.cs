@@ -4,6 +4,7 @@ using Infrastructure.Repositories.Interfaces;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Infrastructure.Repositories;
@@ -35,5 +36,23 @@ public class TransactionsRepository : ITransactionsRepository
         using var csv = new CsvWriter(writer, config);
 
         await csv.WriteRecordsAsync(records);
+    }
+
+    public async Task<IEnumerable<TransactionData>> GetAllAsync()
+    {
+        if (!File.Exists(_filePath))
+        {
+            return Enumerable.Empty<TransactionData>();
+        }
+
+        using var reader = new StreamReader(_filePath);
+        using var csv = new CsvReader(reader, CultureInfo.InvariantCulture);
+
+        var records = new List<TransactionData>();
+        await foreach (var record in csv.GetRecordsAsync<TransactionData>())
+        {
+            records.Add(record);
+        }
+        return records;
     }
 }
