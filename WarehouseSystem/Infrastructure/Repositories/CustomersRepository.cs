@@ -2,12 +2,19 @@
 using Domain.Models;
 using Infrastructure.Repositories.Interfaces;
 using System.Globalization;
+using Microsoft.Extensions.Configuration;
 
 namespace Infrastructure.Repositories;
 
 public class CustomersRepository : ICustomersRepository
 {
-    private const string _filePath = "C:\\Test\\customers.csv";
+    private readonly string _filePath;
+
+    public CustomersRepository(IConfiguration configuration)
+    {
+        _filePath = configuration.GetValue<string>("CsvFilePaths:Customers")
+            ?? throw new ArgumentNullException(nameof(configuration), "Customers CSV file path is not configured.");
+    }
 
     public Customer Get(long id)
     {

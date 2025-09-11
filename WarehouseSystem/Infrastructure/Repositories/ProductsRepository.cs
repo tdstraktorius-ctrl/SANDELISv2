@@ -1,6 +1,10 @@
 ﻿using CsvHelper;
 using Domain.Models;
+using CsvHelper;
+using Domain.Models;
 using Infrastructure.Repositories.Interfaces;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -11,46 +15,75 @@ namespace Infrastructure.Repositories;
 
 public class ProductsRepository : IProductsRepository
 {
-    private const string _filePath = "C:\\Test\\products.csv";
+    private readonly string _filePath;
+    private readonly IMemoryCache _cache;
+    private const string ProductsCacheKey = "ProductsListCacheKey";
     private static readonly object _fileLock = new object();
+
+    public ProductsRepository(IConfiguration configuration, IMemoryCache cache)
+    {
+        _filePath = configuration.GetValue<string>("CsvFilePaths:Products")
+            ?? throw new ArgumentNullException(nameof(configuration), "Products CSV file path is not configured.");
+        _cache = cache;
+    }
 
     public Product Get(long id)
     {
-        lock (_fileLock)
-        {
-            using var reader = new StreamReader(_filePath);
-            using var csv = new CsvReader(reader, CultureInfo.InvariantCulture);
-            var products = csv.GetRecords<Product>().ToList();
-            return products.FirstOrDefault(product => product.Id == id);
-        }
+        // Get from cached list if possible for faster lookups
+        var products = List();
+        return products.FirstOrDefault(product => product.Id == id);
     }
 
     public List<Product> List()
     {
+        // Try to get the list from cache
+        if (_cache.TryGetValue(ProductsCacheKey, out List<Product> products))
+        {
+            return products;
+        }
+
+        // If not in cache, read from file, then cache it
         lock (_fileLock)
         {
+            // Double-check lock pattern
+            if (_cache.TryGetValue(ProductsCacheKey, out products))
+            {
+                return products;
+            }
+
             using var reader = new StreamReader(_filePath);
             using var csv = new CsvReader(reader, CultureInfo.InvariantCulture);
-            return csv.GetRecords<Product>().ToList();
+            products = csv.GetRecords<Product>().ToList();
+
+            var cacheEntryOptions = new MemoryCacheEntryOptions()
+                .SetSlidingExpiration(TimeSpan.FromMinutes(5)) // Example policy
+                .SetAbsoluteExpiration(TimeSpan.FromHours(1));
+
+            _cache.Set(ProductsCacheKey, products, cacheEntryOptions);
         }
+
+        return products;
     }
 
     public Product Create(Product product)
     {
         lock (_fileLock)
         {
-            using var writer = new StreamWriter(_filePath, append: true);
+            // This logic assumes new products are appended. We need to read and rewrite the whole file
+            // if we want the newly created product to have a proper ID from the system, but for now,
+            // we will just append and invalidate the cache.
+            var products = List();
+            var newId = products.Any() ? products.Max(p => p.Id) + 1 : 1;
+            product.Id = (int)newId;
+
+            products.Add(product);
+
+            using var writer = new StreamWriter(_filePath, append: false);
             using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
-
-            if (new FileInfo(_filePath).Length == 0)
-            {
-                csv.WriteHeader<Product>();
-                csv.NextRecord();
-            }
-
-            csv.WriteRecord(product);
-            csv.NextRecord();
+            csv.WriteRecords(products);
         }
+
+        _cache.Remove(ProductsCacheKey);
         return product;
     }
 
@@ -60,7 +93,17 @@ public class ProductsRepository : IProductsRepository
         {
             lock (_fileLock)
             {
-                var products = List(); // Reuse the List method to get all products
+                // We use the non-cached, file-reading method to ensure we have the latest data before update.
+                // However, the current implementation of List() uses cache. We need to be careful.
+                // A better approach is to read file directly, update, write, then invalidate cache.
+
+                List<Product> products;
+                using (var reader = new StreamReader(_filePath))
+                using (var csv = new CsvReader(reader, CultureInfo.InvariantCulture))
+                {
+                    products = csv.GetRecords<Product>().ToList();
+                }
+
                 var productToUpdate = products.FirstOrDefault(p => p.Id == productId);
 
                 if (productToUpdate != null)
@@ -74,5 +117,7 @@ public class ProductsRepository : IProductsRepository
                 }
             }
         });
+
+        _cache.Remove(ProductsCacheKey);
     }
 }

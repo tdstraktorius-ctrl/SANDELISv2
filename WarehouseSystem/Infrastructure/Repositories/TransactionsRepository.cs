@@ -6,13 +6,20 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Configuration;
 
 namespace Infrastructure.Repositories;
 
 public class TransactionsRepository : ITransactionsRepository
 {
-    private const string _filePath = "C:\\Test\\transactions.csv";
+    private readonly string _filePath;
     private static readonly object _fileLock = new object();
+
+    public TransactionsRepository(IConfiguration configuration)
+    {
+        _filePath = configuration.GetValue<string>("CsvFilePaths:Transactions")
+            ?? throw new ArgumentNullException(nameof(configuration), "Transactions CSV file path is not configured.");
+    }
 
     public async Task<Transaction> AddAsync(Transaction transaction)
     {

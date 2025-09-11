@@ -6,7 +6,8 @@ namespace Application.Services.Interfaces
 {
     public interface ITransactionsService
     {
-        Task CreateTransactionAsync(int customerId, int siteId, string pin, Dictionary<int, int> items);
+        Task<Transaction> CreateTransactionAsync(int customerId, int siteId, string pin, Dictionary<int, int> items, string transactionType);
         Task<IEnumerable<Transaction>> GetTransactionsHistoryAsync();
+        Task<Transaction> GetTransactionByIdAsync(int id);
     }
 }

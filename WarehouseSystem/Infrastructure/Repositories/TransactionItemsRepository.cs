@@ -5,13 +5,20 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Configuration;
 
 namespace Infrastructure.Repositories
 {
     public class TransactionItemsRepository : ITransactionItemsRepository
     {
-        private const string _filePath = "C:\\Test\\transaction_items.csv";
+        private readonly string _filePath;
         private static readonly object _fileLock = new object();
+
+        public TransactionItemsRepository(IConfiguration configuration)
+        {
+            _filePath = configuration.GetValue<string>("CsvFilePaths:TransactionItems")
+                ?? throw new ArgumentNullException(nameof(configuration), "TransactionItems CSV file path is not configured.");
+        }
 
         public async Task AddRangeAsync(IEnumerable<TransactionItem> items)
         {

@@ -28,7 +28,7 @@ namespace Application.Services
             _customersRepository = customersRepository;
         }
 
-        public async Task CreateTransactionAsync(int customerId, int siteId, string pin, Dictionary<int, int> items)
+        public async Task<Transaction> CreateTransactionAsync(int customerId, int siteId, string pin, Dictionary<int, int> items, string transactionType)
         {
             // 1. Validate PIN (Cycle 4)
             var customer = _customersRepository.Get(customerId);
@@ -37,7 +37,14 @@ namespace Application.Services
                 throw new AuthenticationException("Invalid PIN.");
             }
 
-            // 2. Validate Stock (Cycle 6)
+            // Normalize transaction type
+            var normalizedTransactionType = transactionType.ToLowerInvariant();
+            if (normalizedTransactionType != "take" && normalizedTransactionType != "return")
+            {
+                throw new InvalidOperationException("Invalid transaction type. Must be 'take' or 'return'.");
+            }
+
+            // 2. Validate Stock (Cycle 6) and prepare updates
             var productsToUpdate = new List<Product>();
             foreach (var item in items)
             {
@@ -46,11 +53,20 @@ namespace Application.Services
                 {
                     throw new InvalidOperationException($"Product with ID {item.Key} not found.");
                 }
-                if (product.Quantity < item.Value)
+
+                if (normalizedTransactionType == "take")
                 {
-                    throw new InvalidOperationException($"Insufficient stock for product '{product.Name}'. Requested: {item.Value}, Available: {product.Quantity}.");
+                    if (product.Quantity < item.Value)
+                    {
+                        throw new InvalidOperationException($"Insufficient stock for product '{product.Name}'. Requested: {item.Value}, Available: {product.Quantity}.");
+                    }
+                    product.Quantity -= item.Value;
                 }
-                product.Quantity -= item.Value;
+                else // "return"
+                {
+                    product.Quantity += item.Value;
+                }
+
                 productsToUpdate.Add(product);
             }
 
@@ -64,7 +80,7 @@ namespace Application.Services
                 CustomerId = customerId,
                 SiteId = siteId,
                 Timestamp = DateTime.UtcNow,
-                TransactionType = "take" // Assuming 'take' for now
+                TransactionType = normalizedTransactionType
             };
 
             var transactionItems = items.Select(item => new TransactionItem
@@ -83,11 +99,18 @@ namespace Application.Services
             {
                 await _productsRepository.UpdateStockAsync(product.Id, product.Quantity);
             }
+
+            return transaction;
         }
 
         public async Task<IEnumerable<Transaction>> GetTransactionsHistoryAsync()
         {
             return await _transactionsRepository.GetAllAsync();
+        }
+
+        public async Task<Transaction> GetTransactionByIdAsync(int id)
+        {
+            return await _transactionsRepository.GetByIdAsync(id);
         }
     }
 }

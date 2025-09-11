@@ -23,13 +23,23 @@ namespace Presentation.Controllers
             return Ok(history);
         }
 
+        [HttpGet("{id}", Name = "GetTransactionById")]
+        public async Task<IActionResult> GetById(int id)
+        {
+            var transaction = await _transactionsService.GetTransactionByIdAsync(id);
+            if (transaction == null)
+            {
+                return NotFound();
+            }
+            return Ok(transaction);
+        }
+
         [HttpPost]
         public async Task<IActionResult> CreateTransaction([FromBody] CreateTransactionRequest request)
         {
-            // The actual implementation of the service method is deferred to the next plan step.
-            // For now, we just call it.
-            await _transactionsService.CreateTransactionAsync(request.CustomerId, request.SiteId, request.Pin, request.Items);
-            return Ok(); // Or CreatedAtAction, etc. For now, Ok is fine.
+            var newTransaction = await _transactionsService.CreateTransactionAsync(request.CustomerId, request.SiteId, request.Pin, request.Items, request.TransactionType);
+
+            return CreatedAtAction(nameof(GetById), new { id = newTransaction.Id }, newTransaction);
         }
     }
 
@@ -39,5 +49,6 @@ namespace Presentation.Controllers
         public int SiteId { get; set; }
         public string Pin { get; set; } = string.Empty;
         public Dictionary<int, int> Items { get; set; } = new();
+        public string TransactionType { get; set; } = "take"; // Default to "take"
     }
 }
