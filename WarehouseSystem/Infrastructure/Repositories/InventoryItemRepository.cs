@@ -136,9 +136,4 @@ public class InventoryItemRepository : IInventoryItemRepository
         }
     }
 
-    public InventoryItem Get(Guid id)
-    {
-        var items = ListAllAsync().Result;
-        return items.FirstOrDefault(item => item.Id == id);
-    }
 }

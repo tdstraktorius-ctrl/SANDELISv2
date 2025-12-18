@@ -26,7 +26,7 @@ public class InventoryService : IInventoryService
 
         newItem.QRCode = newItem.Id.ToString();
 
-        await _inventoryItemRepository.CreateAsync(newItem);
+        await _inventoryItemRepository.AddAsync(newItem);
         return newItem;
     }
 

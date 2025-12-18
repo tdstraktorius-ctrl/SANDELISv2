@@ -5,8 +5,6 @@ namespace Infrastructure.Repositories.Interfaces;
 public interface IInventoryItemRepository
 {
     Task<InventoryItem> GetAsync(Guid id);
-    Task<InventoryItem> Get(Guid id);
-    InventoryItem Get(Guid id);
     Task<List<InventoryItem>> ListAllAsync();
     Task<List<InventoryItem>> ListByProductIdAsync(int productId);
     Task<InventoryItem> GetAvailableItemByProductId(int productId);

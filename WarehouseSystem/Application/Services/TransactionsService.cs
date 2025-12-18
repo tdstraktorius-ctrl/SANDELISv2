@@ -67,7 +67,7 @@ namespace Application.Services
             var itemsToUpdate = new List<InventoryItem>();
             foreach (var itemId in inventoryItemIds)
             {
-                var item = _inventoryItemRepository.Get(itemId);
+                var item = await _inventoryItemRepository.GetAsync(itemId);
                 if (item == null)
                 {
                     throw new InvalidOperationException($"Inventory item with ID {itemId} not found.");
@@ -142,7 +142,7 @@ namespace Application.Services
 
         public async Task<Transaction> CreateSelfCheckoutTransactionAsync(int customerId, int siteId, Guid inventoryItemId)
         {
-            var item = _inventoryItemRepository.Get(inventoryItemId);
+            var item = await _inventoryItemRepository.GetAsync(inventoryItemId);
             if (item == null)
             {
                 throw new InvalidOperationException($"Inventory item with ID {inventoryItemId} not found.");
@@ -233,7 +233,7 @@ namespace Application.Services
                             Id = Guid.NewGuid(),
                             ProductId = itemDto.ProductId,
                             DateOfReceipt = DateTime.UtcNow,
-                            QrCode = Guid.NewGuid().ToString(), // Generate a unique QR code
+                            QRCode = Guid.NewGuid().ToString(), // Generate a unique QR code
                             Status = InventoryItemStatus.InStock
                         };
                         await _inventoryItemRepository.AddAsync(inventoryItem);
